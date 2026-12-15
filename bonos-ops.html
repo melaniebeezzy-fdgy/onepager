@@ -149,14 +149,18 @@ function agg(o,m,ind){
   ks.forEach(function(e){var s=IND[ind].f(e)||0;sum+=s;if(s===1)full++;else if(s>0)part++;});
   return {N:N,full:full,part:part,pct:N?sum/N:0};
 }
+/* México: en este Q el monto total se paga solo con octubre y noviembre (monto ÷ 2 por mes; diciembre no cuenta) */
+function qMonths(c){return c==='MEX'?[10,11]:[10,11,12];}
+function mDiv(o){return o.c==='MEX'?2:3;}
 function monthRes(o,m){
+  if(qMonths(o.c).indexOf(m)<0)return null;
   if(!PL.loaded[m]||!o.ks[m])return null;
   var w=wset(o),lg=0,a={};
   ['if','gap','tb','rot'].forEach(function(i){if(!applies(o,i))return;a[i]=agg(o,m,i);var wk=(i==='tb')?'tb':i;lg+=a[i].pct*(w[wk]||0)/100;});
-  var N=o.ks[m].length;return {a:a,logro:lg,pago:lg*o.monto/3*N,max:o.monto/3*N,N:N};
+  var N=o.ks[m].length;return {a:a,logro:lg,pago:lg*o.monto/mDiv(o)*N,max:o.monto/mDiv(o)*N,N:N};
 }
-function qLabel(vm){return vm.length===3?'Q':(vm.length===0?'selección':vm.map(function(m){return MS[m];}).join('+'));}
-function qRes(o,ms){var pago=0,max=0;(ms||[10,11,12]).forEach(function(m){var r=monthRes(o,m);if(r){pago+=r.pago;max+=r.max;}});return {pago:pago,max:max,logro:max?pago/max:0};}
+function qLabel(vm){return vm.length===qMonths(sel).length?'Q':(vm.length===0?'selección':vm.map(function(m){return MS[m];}).join('+'));}
+function qRes(o,ms){var pago=0,max=0;(ms||qMonths(o.c)).forEach(function(m){var r=monthRes(o,m);if(r){pago+=r.pago;max+=r.max;}});return {pago:pago,max:max,logro:max?pago/max:0};}
 
 /* ---------- fecha / estado de meses ---------- */
 function mstatus(m){
@@ -166,7 +170,7 @@ function mstatus(m){
   if(now>=start)return {t:'en curso · sin cargar',c:'d-run'};
   return {t:'pendiente',c:'d-fut'};
 }
-function visMonths(){return [10,11,12].filter(function(m){return OPEN[m];});}
+function visMonths(){return qMonths(sel).filter(function(m){return OPEN[m];});}
 function toggleM(m){OPEN[m]=!OPEN[m];render();}
 
 /* ---------- render ---------- */
@@ -180,8 +184,8 @@ function render(){
   var lm=[10,11,12].filter(function(m){return PL.loaded[m];});document.getElementById('hsub').textContent=PL.q+' · datos hasta '+(lm.length?MN[lm[lm.length-1]].toLowerCase():'—');if(EMB){var _h=document.querySelector('header');if(_h)_h.style.display='none';try{parent.postMessage({bonoSub:document.getElementById('hsub').textContent},location.origin);}catch(e){}}
   tabs();defs();
   var now=new Date();
-  document.getElementById('today').textContent='Hoy: '+now.toLocaleDateString('es',{day:'numeric',month:'long',year:'numeric'})+' · los meses sin datos cargados aparecen plegados.';
-  document.getElementById('chips').innerHTML=[10,11,12].map(function(m){var s=mstatus(m);
+  document.getElementById('today').textContent='Hoy: '+now.toLocaleDateString('es',{day:'numeric',month:'long',year:'numeric'})+' · los meses sin datos cargados aparecen plegados.'+(sel==='MEX'?' · México: el monto total del Q se paga solo con octubre y noviembre (monto ÷ 2 por mes); diciembre no cuenta.':'');
+  document.getElementById('chips').innerHTML=qMonths(sel).map(function(m){var s=mstatus(m);
     return '<div class="mchip'+(OPEN[m]?' open':'')+'" onclick="toggleM('+m+')"><span class="dot '+s.c+'"></span>'+MN[m]+'<small>'+s.t+' '+(OPEN[m]?'▾':'▸')+'</small></div>';}).join('');
   var rows=PL.ops.map(function(o,i){return {o:o,i:i};}).filter(function(x){return x.o.c===sel;});
   var vm=visMonths(),QL=qLabel(vm);var tp=0,tm=0;rows.forEach(function(x){var q=qRes(x.o,vm);tp+=q.pago;tm+=q.max;});
