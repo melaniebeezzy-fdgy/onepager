@@ -209,7 +209,7 @@ function tabs(){if(EMB){document.getElementById('tabs').style.display='none';ret
 
 /* ---------- datos refrescados (superpuestos a la foto base) ---------- */
 var MNAME={'if':'IF',tb:'Turbo',gap:'GAP',acc:'Accuracy',rot:'Rotación'};
-var SRC={'if':'Warehouse (MCP)',tb:'Warehouse (MCP)',gap:'Sheet de GAP (carga manual)',acc:'Warehouse (MCP)',rot:'Sheet de People (pestaña Rotación)'};
+var SRC={'if':'Warehouse (MCP)',tb:'Warehouse (MCP)',gap:'Maestro de KPIs · pestaña GAP MTD',acc:'Warehouse (MCP)',rot:'Sheet de People (pestaña Rotación)'};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function hasInd(o,m,ind){var ks=o.ks[m]||[];return ks.some(function(e){return e[ind]!=null;});}
 function missingInds(m){var miss=[];
@@ -390,7 +390,13 @@ function exportX(){
 fetch('/ops-config.json?'+Date.now()).then(function(r){return r.ok?r.json():null;}).then(function(j){
   if(j&&j['if']){CFG=deepMerge(JSON.parse(JSON.stringify(PL.cfg)),j);}render();
 }).catch(function(){render();});
-fetch('/ops-data.json?'+Date.now()).then(function(r){return r.ok?r.json():null;}).then(function(j){if(j&&j.m){DATA=j;DATA.upd=DATA.upd||{};applyData();render();}}).catch(function(){});
+function loadJ(u){return fetch(u+'?'+Date.now()).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});}
+// ops-data.json (refrescos desde la web) + ops-gap.json (GAP cargado desde la pestaña "GAP MTD" del Maestro de KPIs); el refresco manual de GAP en ops-data tiene prioridad
+Promise.all([loadJ('/ops-data.json'),loadJ('/ops-gap.json')]).then(function(a){var j=a[0],g=a[1];
+  if(j&&j.m){DATA=j;DATA.upd=DATA.upd||{};}
+  if(g&&g.m){Object.keys(g.m).forEach(function(mk){DATA.m[mk]=DATA.m[mk]||{};Object.keys(g.m[mk]).forEach(function(k){var cur=DATA.m[mk][k]=DATA.m[mk][k]||{};if(cur.gap==null){cur.gap=g.m[mk][k].gap;if(g.m[mk][k].tipo)cur.tipo=g.m[mk][k].tipo;if(g.m[mk][k].mod!=null)cur.mod=g.m[mk][k].mod;}});});
+    DATA.upd.gap=DATA.upd.gap||{};Object.keys((g.upd&&g.upd.gap)||{}).forEach(function(mk){if(!DATA.upd.gap[mk])DATA.upd.gap[mk]=g.upd.gap[mk];});}
+  applyData();render();});
 render();
 </script>
 </body>
