@@ -193,7 +193,7 @@ function render(){
   var rows=PL.ops.map(function(o,i){return {o:o,i:i};}).filter(function(x){return x.o.c===sel;});
   var vm=visMonths(),QL=qLabel(vm);var tp=0,tm=0;rows.forEach(function(x){var q=qRes(x.o,vm);tp+=q.pago;tm+=q.max;});
   var avg=tm?Math.round(tp/tm*100):0;
-  document.getElementById('cards').innerHTML=[['Ops Managers',rows.length],['Cocinas (oct)',rows.reduce(function(s,x){return s+x.o.ks['10'].length;},0)],['Logro '+QL+' a la fecha',avg+'%'],['Pago '+QL+' acumulado',money(sel,tp)]]
+  document.getElementById('cards').innerHTML=[['Ops Managers',rows.length],['Cocinas',rows.reduce(function(s,x){return s+x.o.ks['10'].length;},0)],['Logro '+QL+' a la fecha',avg+'%'],['Pago '+QL+' acumulado',money(sel,tp)]]
     .map(function(x){return '<div class="card"><div class="lbl">'+x[0]+'</div><div class="val">'+x[1]+'</div></div>';}).join('');
   document.getElementById('ttl').textContent='Scorecard Q4 — '+NAME[sel];
   var inds=indList(),isCol=(sel==='COL');
@@ -368,12 +368,15 @@ function detail(oi,ind,m){
   document.getElementById('modal').innerHTML='<button class="x" onclick="closeM()">×</button><h3>'+o.ops+' · '+IND[ind].n+' · '+MN[m]+'</h3><div class="ms">'+Math.round(a.pct*100)+'% de cumplimiento · '+(a.full+a.part)+' de '+a.N+' cocinas cumplen'+(a.part?' ('+a.full+' al 100%, '+a.part+' al 80%)':'')+'</div><table><thead><tr><th>Cocina</th><th>Valor</th><th>Meta</th><th>Resultado</th></tr></thead><tbody>'+rows+'</tbody></table>';
   document.getElementById('ov').classList.add('on');
 }
-function opsDetail(oi){
-  var o=PL.ops[oi],m=10,ks=o.ks[m],inds=['if','gap'].concat(applies(o,'tb')?['tb']:[]).concat(['rot']);
+function opsDetail(oi,mm){
+  var o=PL.ops[oi],vm=visMonths();if(!vm.length)vm=qMonths(o.c).filter(function(x){return PL.loaded[x];});
+  var m=(mm&&vm.indexOf(mm)>=0)?mm:vm[vm.length-1];if(!m)m=10;
+  var ks=o.ks[m]||[],inds=['if','gap'].concat(applies(o,'tb')?['tb']:[]).concat(['rot']);
   var head='<th>Cocina</th>'+inds.map(function(i){return '<th>'+IND[i].n+'</th>';}).join('');
-  var rows=ks.map(function(e){return '<tr><td>'+e.k+'</td>'+inds.map(function(i){var s=IND[i].f(e);return '<td>'+indVal(e,i)+'<br>'+pill(s||0)+'</td>';}).join('')+'</tr>';}).join('');
-  var r=monthRes(o,m),q=qRes(o);
-  document.getElementById('modal').innerHTML='<button class="x" onclick="closeM()">×</button><h3>'+o.ops+'</h3><div class="ms">'+(o.c==='COL'?(o.turbo?'Aplica Turbo':'No aplica Turbo')+' · ':'')+ks.length+' cocinas · Logro '+MN[m]+': '+Math.round(r.logro*100)+'% · Pago Q a la fecha: '+money(o.c,q.pago)+'</div><table><thead><tr>'+head+'</tr></thead><tbody>'+rows+'</tbody></table>';
+  var rows=ks.map(function(e){return '<tr><td>'+e.k+'</td>'+inds.map(function(i){var s=IND[i].f(e);return '<td>'+indVal(e,i)+'<br>'+(PL.loaded[m]&&e[i]!=null?pill(s||0):'<span class="z">sin datos</span>')+'</td>';}).join('')+'</tr>';}).join('');
+  var r=monthRes(o,m),q=qRes(o,vm);
+  var sw=vm.length>1?'<div class="row" style="margin-bottom:8px">'+vm.map(function(x){return '<button class="btn sm'+(x===m?'':' alt')+'" onclick="opsDetail('+oi+','+x+')">'+MN[x]+'</button>';}).join('')+'</div>':'';
+  document.getElementById('modal').innerHTML='<button class="x" onclick="closeM()">×</button><h3>'+o.ops+' · '+MN[m]+'</h3>'+sw+'<div class="ms">'+(o.c==='COL'?(o.turbo?'Aplica Turbo':'No aplica Turbo')+' · ':'')+ks.length+' cocinas · '+(r?'Logro '+MN[m]+': '+Math.round(r.logro*100)+'% · Pago '+MN[m]+': '+money(o.c,r.pago):'Este mes no cuenta para el bono de este Ops')+' · Pago '+qLabel(vm)+' a la fecha: '+money(o.c,q.pago)+'</div><table><thead><tr>'+head+'</tr></thead><tbody>'+rows+'</tbody></table>';
   document.getElementById('ov').classList.add('on');
 }
 
