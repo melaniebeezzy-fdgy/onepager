@@ -81,7 +81,7 @@ var MES={Q3:['Julio','Agosto','Septiembre'],Q4:['Octubre','Noviembre','Diciembre
 // semanas con pago por mes = semanas con dato (hay meses de 4 y de 5 semanas)
 var G=[ // v: [servicio(17), producción(17), liberación/gap/rotación(17)]  → por mes 6 columnas: W1..W5, (nivel)
  {head:'Diego Cruz',n:'Leonardo Cosio',city:'Ciudad de México',cp:'42 CP CDMX',max:12000,
-  v4:[["","","","","","","103.40","102.70","100.30","104.80","","","","","","",""],["","","","","","","96.79","100.24","95.48","108.54","","","","","","",""],["","","","","","","99.99","","0.25","","0","","","","",""]],
+  v4:[["123.50","122.70","131.30","125.10","123.30","","103.40","102.70","100.30","104.80","","","","","","",""],["275.63","101.54","98.77","97.58","100.23","","96.79","100.24","95.48","108.54","","","","","","",""],["99.36","","0.37","","0","","99.99","","0.25","","0","","","","","",""]],
   v:[["104.30","116.60","96.50","111.50","","","112.20","108.20","103.20","105.50","109.30","","106.20","106.70","130.40","130.50","104.70"],["95.27","101.00","95.98","99.97","","","101.39","101.30","99.22","100.80","99.82","","100.73","100.52","101.97","99.81","92.49"],["99.10","","0.64","","10.00","","98.43","","0.70","","6.00","","98.19","","0.40","","6.00"]]},
  {head:'Diego Cruz',n:'Josue Rugerio',city:'Monterrey',cp:'43 CP MONTERREY',max:2000,
   v:[["106.20","99.40","106.80","87.70","","","94.40","94.30","92.80","93.90","94.60","","108.50","108.00","107.20","106.20","105.30"],["94.31","96.68","97.65","98.42","","","94.23","94.60","95.34","98.89","98.41","","97.50","100.14","96.26","100.34","76.73"],["67.36","","0.40","","5.00","","84.92","","0.51","","0.00","","96.99","","0.17","","0.00"]]},
@@ -129,7 +129,7 @@ function render(){
   var ms=MES[Q];
   var rows=G.map(function(g){return {g:g,c:calc(g,Q)};});
   var tm=0,tt=0,tml=0;rows.forEach(function(r){tm+=r.g.max;tt+=r.c.total;tml+=r.c.maxLoaded;});
-  if(Q==='Q4')document.getElementById('note').innerHTML='<div class="warn">Q4 2026: por ahora solo hay datos de <b>noviembre</b> de Leonardo Cosio (CP CDMX). Los demás CP y meses se irán cargando. El % se calcula sobre los meses con datos.</div>';
+  if(Q==='Q4')document.getElementById('note').innerHTML='<div class="warn">Q4 2026: por ahora solo hay datos de <b>octubre y noviembre</b> de Leonardo Cosio (CP CDMX). Los demás CP y meses se irán cargando. El % se calcula sobre los meses con datos.</div>';
   document.getElementById('cards').innerHTML=card('Gerentes',G.length)+card('Bono máximo (Q)',money(tm))+card('Bono a pagar a la fecha',money(tt))+card('% alcanzado (meses con datos)',tml?Math.round(tt/tml*100)+'%':'–');
   document.getElementById('ttl').textContent=(Q==='Q3'?'Q3 2026 · México (Julio – Septiembre)':'Q4 2026 · México (Octubre – Diciembre)');
   var h='<tr><th class="l">Head</th><th class="l">Gerente</th><th class="l">Ciudad</th>'+ms.map(function(m){return '<th>'+m+'</th><th>%</th>';}).join('')+'<th>Máx Q</th><th>%</th><th>Total</th></tr>';
