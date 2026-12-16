@@ -151,12 +151,11 @@ function agg(o,m,ind){
 }
 /* México: en este Q el monto total se paga solo con octubre y noviembre (monto ÷ 2 por mes; diciembre no cuenta) */
 function qMonths(c){return c==='MEX'?[10,11]:[10,11,12];}
-/* Claudia Valdez: bono mensual (máx. monto×cocinas÷3 por mes) y se liquida solo noviembre */
-var MONTHLY={'Claudia Valdez':[11]};
+/* Claudia Valdez: bono mensual (máx. monto×cocinas÷3 = $4,000 por mes); cada mes se muestra y se liquida por separado */
+var MONTHLY={'Claudia Valdez':1};
 function mDiv(o){return MONTHLY[o.ops]?3:(o.c==='MEX'?2:3);}
 function monthRes(o,m){
   if(qMonths(o.c).indexOf(m)<0)return null;
-  if(MONTHLY[o.ops]&&MONTHLY[o.ops].indexOf(m)<0)return null;
   if(!PL.loaded[m]||!o.ks[m])return null;
   var w=wset(o),lg=0,a={};
   ['if','gap','tb','rot'].forEach(function(i){if(!applies(o,i))return;a[i]=agg(o,m,i);var wk=(i==='tb')?'tb':i;lg+=a[i].pct*(w[wk]||0)/100;});
