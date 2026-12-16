@@ -63,7 +63,7 @@ tr.tot td{font-weight:800;background:#f4f7fb;border-top:2px solid #d7e0ea}
   <div class="cards" id="cards"></div>
   <div class="bar"><h2 id="ttl"></h2></div>
   <div class="tablewrap"><table id="tbl"></table></div>
-  <p class="hint">Haz clic en el nombre del gerente para ver el detalle semanal por indicador. Los montos de la tabla de metas corresponden a un bono máximo de $12,000 por trimestre y se escalan proporcionalmente al máximo de cada gerente (máx. ÷ 12,000).</p>
+  <p class="hint">Haz clic en el nombre del gerente para ver el detalle semanal por indicador. Los montos de la tabla de metas corresponden a un máximo de $4,000 por mes ($12,000 por trimestre) y se escalan proporcionalmente al máximo de cada gerente.</p>
 </div>
 <div class="ov" id="ov" onclick="if(event.target===this)closeM()"><div class="modal" id="modal"></div></div>
 
@@ -95,9 +95,13 @@ function f(x){return x===''||x==null?null:+x;}
 function band(x,r){ // 1 = rango 1, .5 = rango 2, 0 = fuera
   if(x==null)return 0;if(x>=r.r1[0]&&x<=r.r1[1])return 1;if(x>=r.r2[0]&&x<=r.r2[1])return .5;return 0;}
 function money(v){return '$'+(Math.round(v*10)/10).toLocaleString('es-MX',{minimumFractionDigits:0,maximumFractionDigits:1});}
+/* Leonardo Cosio (Q4): el bono completo del Q se paga solo con octubre y noviembre (máx. mensual = máx. Q ÷ 2); diciembre no cuenta */
+function mcount(g,q){return (q==='Q4'&&g.n==='Leonardo Cosio')?2:3;}
+function mmax(g,q){return g.max/mcount(g,q);}
 function calc(g,q){
-  var data=(q==='Q3')?g.v:g.v4,fac=g.max/BASE,out={months:[],total:0,any:false};
+  var data=(q==='Q3')?g.v:g.v4,fac=mmax(g,q)/(BASE/3),out={months:[],total:0,any:false};
   for(var m=0;m<3;m++){var o=m*6,M={};
+    if(m>=mcount(g,q)){out.months.push(null);continue;}
     var has=data&&[0,1].some(function(k){for(var w=0;w<5;w++)if(f(data[k][o+w])!=null)return true;return false;})||(data&&f(data[2][o])!=null);
     if(!has){out.months.push(null);continue;}
     var nw=1;for(var w=0;w<5;w++)if(f(data[0][o+w])!=null||f(data[1][o+w])!=null)nw=w+1;
@@ -110,7 +114,7 @@ function calc(g,q){
     M.gap={x:gap,pay:gap==null?0:(gap<=RULES.gap.r1[0]?RULES.gap.r1[1]:(gap<=RULES.gap.r2[0]?RULES.gap.r2[1]:0))*fac};
     M.rot={x:rot,pay:rot==null?0:(rot<=RULES.rot.r1[0]?RULES.rot.r1[1]:(rot<=RULES.rot.r2[0]?RULES.rot.r2[1]:0))*fac};
     M.total=M.serv.pay+M.prod.pay+M.lib.pay+M.gap.pay+M.rot.pay;out.months.push(M);out.total+=M.total;out.any=true;}
-  out.maxLoaded=out.months.reduce(function(a,M){return a+(M?g.max/3:0);},0);
+  out.maxLoaded=out.months.reduce(function(a,M){return a+(M?mmax(g,q):0);},0);
   out.pct=out.maxLoaded?out.total/out.maxLoaded:0;return out;}
 
 var Q='Q3',SEL=null;
@@ -129,14 +133,14 @@ function render(){
   var ms=MES[Q];
   var rows=G.map(function(g){return {g:g,c:calc(g,Q)};});
   var tm=0,tt=0,tml=0;rows.forEach(function(r){tm+=r.g.max;tt+=r.c.total;tml+=r.c.maxLoaded;});
-  if(Q==='Q4')document.getElementById('note').innerHTML='<div class="warn">Q4 2026: por ahora solo hay datos de <b>octubre y noviembre</b> de Leonardo Cosio (CP CDMX). Los demás CP y meses se irán cargando. El % se calcula sobre los meses con datos.</div>';
+  if(Q==='Q4')document.getElementById('note').innerHTML='<div class="warn">Q4 2026: por ahora solo hay datos de <b>octubre y noviembre</b> de Leonardo Cosio (CP CDMX). Los demás CP y meses se irán cargando. Para Leonardo el bono completo del Q ($12,000) se paga solo con octubre y noviembre (máx. $6,000 por mes); diciembre no cuenta. El % se calcula sobre los meses con datos.</div>';
   document.getElementById('cards').innerHTML=card('Gerentes',G.length)+card('Bono máximo (Q)',money(tm))+card('Bono a pagar a la fecha',money(tt))+card('% alcanzado (meses con datos)',tml?Math.round(tt/tml*100)+'%':'–');
   document.getElementById('ttl').textContent=(Q==='Q3'?'Q3 2026 · México (Julio – Septiembre)':'Q4 2026 · México (Octubre – Diciembre)');
   var h='<tr><th class="l">Head</th><th class="l">Gerente</th><th class="l">Ciudad</th>'+ms.map(function(m){return '<th>'+m+'</th><th>%</th>';}).join('')+'<th>Máx Q</th><th>%</th><th>Total</th></tr>';
   rows.forEach(function(r,i){var g=r.g,c=r.c;h+='<tr><td class="l">'+g.head+'</td><td class="l"><span class="gn" '+(c.any?'onclick="det('+i+')"':'')+'>'+g.n+'</span></td><td class="l">'+g.city+'</td>';
-    c.months.forEach(function(m){if(!m){h+='<td class="z">–</td><td class="z">–</td>';return;}var p=m.total/(g.max/3);h+='<td>'+money(m.total)+'</td><td><span class="pill '+(p>=.8?'p-g':(p>=.5?'p-a':'p-r'))+'">'+Math.round(p*100)+'%</span></td>';});
+    c.months.forEach(function(m){if(!m){h+='<td class="z">–</td><td class="z">–</td>';return;}var p=m.total/mmax(g,Q);h+='<td>'+money(m.total)+'</td><td><span class="pill '+(p>=.8?'p-g':(p>=.5?'p-a':'p-r'))+'">'+Math.round(p*100)+'%</span></td>';});
     h+='<td>'+money(g.max)+'</td><td>'+(c.any?'<b>'+Math.round(c.pct*100)+'%</b>':'<span class="z">–</span>')+'</td><td>'+(c.any?'<b>'+money(c.total)+'</b>':'<span class="z">–</span>')+'</td></tr>';});
-  h+='<tr class="tot"><td class="l" colspan="3">Total México</td>'+ms.map(function(m,mi){var s=0,mx=0;rows.forEach(function(r){var M=r.c.months[mi];if(M){s+=M.total;mx+=r.g.max/3;}});return mx?'<td>'+money(s)+'</td><td>'+Math.round(s/mx*100)+'%</td>':'<td class="z">–</td><td class="z">–</td>';}).join('')+'<td>'+money(tm)+'</td><td>'+(tml?Math.round(tt/tml*100)+'%':'–')+'</td><td>'+money(tt)+'</td></tr>';
+  h+='<tr class="tot"><td class="l" colspan="3">Total México</td>'+ms.map(function(m,mi){var s=0,mx=0;rows.forEach(function(r){var M=r.c.months[mi];if(M){s+=M.total;mx+=mmax(r.g,Q);}});return mx?'<td>'+money(s)+'</td><td>'+Math.round(s/mx*100)+'%</td>':'<td class="z">–</td><td class="z">–</td>';}).join('')+'<td>'+money(tm)+'</td><td>'+(tml?Math.round(tt/tml*100)+'%':'–')+'</td><td>'+money(tt)+'</td></tr>';
   document.getElementById('tbl').innerHTML=h;
   if(Q==='Q3'){var diffs=rows.filter(function(r){return Math.abs(r.c.total-FILE_TOT[r.g.n])>0.6;});
   if(diffs.length)document.getElementById('note').innerHTML='<div class="warn">Diferencia vs. el archivo original: '+diffs.map(function(r){return '<b>'+r.g.n+'</b> calculado '+money(r.c.total)+' vs. archivo '+money(FILE_TOT[r.g.n])+' (dif. '+money(FILE_TOT[r.g.n]-r.c.total)+')';}).join('; ')+'. En el archivo, Nivel de Servicio de julio W2 (114.9%) está pagado como Rango 1 completo, cuando según la regla (80%–120%) corresponde Rango 2.</div>';}
