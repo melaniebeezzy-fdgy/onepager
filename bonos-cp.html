@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Foodology | Bono Gerentes de CP</title>
+<style>
+:root{--navy:#12263f;--ink:#1b2a3d;--indigo:#5457d6;--indigo2:#ecedfb;--muted:#6b7a90;--line:#e6ebf2;--g:#1c9b5e;--gb:#e7f6ee;--r:#d64545;--rb:#fdeceb;--a:#c98a12;--ab:#fff6e6;--bg:#f4f6fa}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--navy);color:#fff;padding:12px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header .brand{font-size:16px;font-weight:800}header .sub{font-size:12px;opacity:.8}header .sp{flex:1}
+.wrap{max-width:1400px;margin:0 auto;padding:10px 8px 60px}
+.tabs{display:flex;gap:8px;margin:4px 0 12px;flex-wrap:wrap}
+.tabs button{border:1px solid #cdd7e3;background:#fff;color:var(--navy);font-weight:700;padding:8px 16px;border-radius:10px;cursor:pointer;font-size:13px}
+.tabs button.active{background:var(--indigo);color:#fff;border-color:var(--indigo)}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:12px}
+.panel>summary{cursor:pointer;padding:11px 14px;font-weight:800;color:var(--navy);font-size:14px;list-style:none}
+.panel>summary::-webkit-details-marker{display:none}
+.panel>summary:before{content:'▸ ';color:var(--indigo)}.panel[open]>summary:before{content:'▾ '}
+.pbody{padding:2px 14px 14px;overflow:auto}
+table{border-collapse:collapse;font-size:12.5px;width:100%}
+th,td{padding:8px 9px;border-bottom:1px solid #eef2f7;text-align:center;white-space:nowrap}
+th{background:#f7f9fc;color:var(--navy);font-size:11px;text-transform:uppercase;letter-spacing:.3px}
+td.l,th.l{text-align:left}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 14px}
+.card .lbl{font-size:10px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);font-weight:700}
+.card .val{font-size:22px;font-weight:800;color:var(--navy);margin-top:3px}
+.tablewrap{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:auto}
+.bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.bar h2{font-size:15px;margin:0;color:var(--navy)}
+.gn{font-weight:700;cursor:pointer;color:var(--navy)}.gn:hover{color:var(--indigo);text-decoration:underline}
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:700}
+.p-g{background:var(--gb);color:var(--g)}.p-a{background:var(--ab);color:var(--a)}.p-r{background:var(--rb);color:var(--r)}.p-n{background:#eef1f5;color:var(--muted)}
+tr.tot td{font-weight:800;background:#f4f7fb;border-top:2px solid #d7e0ea}
+.hint{font-size:11.5px;color:var(--muted);margin:8px 2px}
+.warn{background:var(--ab);border:1px solid #f0d9a8;color:#7a5608;border-radius:10px;padding:9px 12px;font-size:12px;margin-bottom:12px}
+.ov{position:fixed;inset:0;background:rgba(18,38,63,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}.ov.on{display:flex}
+.modal{background:#fff;border-radius:14px;max-width:900px;width:100%;max-height:88vh;overflow:auto;padding:16px 18px}
+.modal h3{margin:0 0 4px;color:var(--navy);font-size:16px}.modal .ms{font-size:12px;color:var(--muted);margin-bottom:10px}
+.x{float:right;cursor:pointer;font-size:20px;color:var(--muted);border:none;background:none}
+.modal h4{margin:14px 0 4px;font-size:13px;color:var(--navy)}
+.z{color:var(--muted)}.ok{color:var(--g);font-weight:700}.half{color:var(--a);font-weight:700}.bad{color:var(--r);font-weight:700}
+@media(max-width:800px){.cards{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">fdgy · Bono Trimestral — Gerentes de CP</div>
+  <div class="sub" id="hsub">🇲🇽 México</div>
+  <div class="sp"></div>
+  <a href="/bonos" target="_top" style="color:#9fc4e8;font-size:12px;text-decoration:none">← Bonos</a>
+</header>
+<div class="wrap">
+  <div class="tabs" id="tabs"></div>
+  <div id="note"></div>
+
+  <details class="panel" open>
+    <summary>📘 Definición de indicadores y metas (México)</summary>
+    <div class="pbody" id="defs"></div>
+  </details>
+
+  <div class="cards" id="cards"></div>
+  <div class="bar"><h2 id="ttl"></h2></div>
+  <div class="tablewrap"><table id="tbl"></table></div>
+  <p class="hint">Haz clic en el nombre del gerente para ver el detalle semanal por indicador. Los montos de la tabla de metas corresponden a un bono máximo de $12,000 por trimestre y se escalan proporcionalmente al máximo de cada gerente (máx. ÷ 12,000).</p>
+</div>
+<div class="ov" id="ov" onclick="if(event.target===this)closeM()"><div class="modal" id="modal"></div></div>
+
+<script>
+/* ---------- Reglas (tomadas del archivo "Bono Trimestral Gerentes CP", pestaña MEX, bloque "Targets de indicadores") ---------- */
+var BASE=12000;                 // máximo trimestral de referencia
+var RULES={
+  serv:{n:'Nivel de Servicio',  w:15, r1:[90,110,600], r2:[80,120,300]},   // semanal: Rango 1 = 100% del pago semanal, Rango 2 = 50%
+  prod:{n:'Nivel de Producción', w:15, r1:[90,110,600], r2:[80,120,300]},
+  lib: {n:'Liberación Producciones', w:10, min:70, pay:400},               // mensual: ≥ 70% paga 400, si no 0
+  gap: {n:'GAP', w:45, r1:[0.40,1800], r2:[0.70,900]},                     // mensual: ≤ 0.40% → 1,800 · ≤ 0.70% → 900
+  rot: {n:'Rotación', w:15, r1:[5,600], r2:[10,300]}                       // mensual: ≤ 5% → 600 · ≤ 10% → 300
+};
+var MES={Q3:['Julio','Agosto','Septiembre'],Q4:['Octubre','Noviembre','Diciembre']};
+var WEEKS={Q3:[4,5,5]};            // semanas con pago por mes
+var G=[ // v: [servicio(17), producción(17), liberación/gap/rotación(17)]  → por mes 6 columnas: W1..W5, (nivel)
+ {head:'Diego Cruz',n:'Leonardo Cosio',city:'Ciudad de México',cp:'42 CP CDMX',max:12000,
+  v:[["104.30","116.60","96.50","111.50","","","112.20","108.20","103.20","105.50","109.30","","106.20","106.70","130.40","130.50","104.70"],["95.27","101.00","95.98","99.97","","","101.39","101.30","99.22","100.80","99.82","","100.73","100.52","101.97","99.81","92.49"],["99.10","","0.64","","10.00","","98.43","","0.70","","6.00","","98.19","","0.40","","6.00"]]},
+ {head:'Diego Cruz',n:'Josue Rugerio',city:'Monterrey',cp:'43 CP MONTERREY',max:2000,
+  v:[["106.20","99.40","106.80","87.70","","","94.40","94.30","92.80","93.90","94.60","","108.50","108.00","107.20","106.20","105.30"],["94.31","96.68","97.65","98.42","","","94.23","94.60","95.34","98.89","98.41","","97.50","100.14","96.26","100.34","76.73"],["67.36","","0.40","","5.00","","84.92","","0.51","","0.00","","96.99","","0.17","","0.00"]]},
+ {head:'Diego Cruz',n:'Luis Arroyo',city:'Guadalajara',cp:'44 CP GUADALAJARA',max:2000,
+  v:[["82.30","114.90","109.01","96.70","","","98.40","93.60","98.30","91.30","90.00","","109.70","108.20","104.20","106.00","110.20"],["95.27","101.00","95.98","99.97","","","97.77","83.29","101.16","100.60","101.58","","101.13","101.84","100.56","102.61","83.24"],["75.16","","0.71","","0.00","","83.15","","0.73","","0.00","","93.96","","0.56","","0.00"]]}
+];
+/* Total que muestra el archivo original (para contrastar) */
+var FILE_TOT={'Leonardo Cosio':8850,'Josue Rugerio':1750.8,'Luis Arroyo':1207.5};
+
+function f(x){return x===''||x==null?null:+x;}
+function band(x,r){ // 1 = rango 1, .5 = rango 2, 0 = fuera
+  if(x==null)return 0;if(x>=r.r1[0]&&x<=r.r1[1])return 1;if(x>=r.r2[0]&&x<=r.r2[1])return .5;return 0;}
+function money(v){return '$'+(Math.round(v*10)/10).toLocaleString('es-MX',{minimumFractionDigits:0,maximumFractionDigits:1});}
+function calc(g,q){
+  var fac=g.max/BASE,out={months:[],total:0},nw=WEEKS[q];
+  for(var m=0;m<3;m++){var o=m*6,M={};
+    ['serv','prod'].forEach(function(k,ki){var r=RULES[k],wk=[],sum=0;
+      for(var w=0;w<5;w++){var x=f(g.v[ki][o+w]);var b=(w<nw[m])?band(x,r):0;var p=b*r.r1[2]*fac/nw[m];wk.push({x:x,b:b,p:p});sum+=p;}
+      M[k]={wk:wk,pay:sum};});
+    var lib=f(g.v[2][o]),gap=f(g.v[2][o+2]),rot=f(g.v[2][o+4]);
+    M.lib={x:lib,pay:(lib!=null&&lib>=RULES.lib.min)?RULES.lib.pay*fac:0};
+    M.gap={x:gap,pay:gap==null?0:(gap<=RULES.gap.r1[0]?RULES.gap.r1[1]:(gap<=RULES.gap.r2[0]?RULES.gap.r2[1]:0))*fac};
+    M.rot={x:rot,pay:rot==null?0:(rot<=RULES.rot.r1[0]?RULES.rot.r1[1]:(rot<=RULES.rot.r2[0]?RULES.rot.r2[1]:0))*fac};
+    M.total=M.serv.pay+M.prod.pay+M.lib.pay+M.gap.pay+M.rot.pay;out.months.push(M);out.total+=M.total;}
+  out.pct=out.total/g.max;return out;}
+
+var Q='Q3',SEL=null;
+function tabs(){document.getElementById('tabs').innerHTML=['Q3','Q4'].map(function(q){return '<button class="'+(q===Q?'active':'')+'" onclick="setQ(\''+q+'\')">'+(q==='Q3'?'Q3 2026 · Jul–Sep':'Q4 2026 · Oct–Dic')+'</button>';}).join('');}
+function setQ(q){Q=q;render();}
+function defs(){
+  var h='<table><tr><th class="l">Indicador</th><th>Peso</th><th>Frecuencia</th><th class="l">Regla (para bono máx. $12,000)</th></tr>';
+  h+='<tr><td class="l">Nivel de Servicio</td><td>15%</td><td>Semanal</td><td class="l">Rango 1: 90%–110% → $600/mes · Rango 2: 80%–120% → $300/mes (el pago mensual se reparte entre las semanas del mes)</td></tr>';
+  h+='<tr><td class="l">Nivel de Producción</td><td>15%</td><td>Semanal</td><td class="l">Igual que Servicio: 90%–110% → $600/mes · 80%–120% → $300/mes</td></tr>';
+  h+='<tr><td class="l">Liberación de Producciones</td><td>10%</td><td>Mensual</td><td class="l">≥ 70% → $400/mes · menor → $0</td></tr>';
+  h+='<tr><td class="l">GAP</td><td>45%</td><td>Mensual</td><td class="l">≤ 0.40% → $1,800/mes · ≤ 0.70% → $900/mes · mayor → $0</td></tr>';
+  h+='<tr><td class="l">Rotación</td><td>15%</td><td>Mensual</td><td class="l">≤ 5% → $600/mes · ≤ 10% → $300/mes · mayor → $0</td></tr></table>';
+  document.getElementById('defs').innerHTML=h;}
+function render(){
+  tabs();document.getElementById('note').innerHTML='';
+  var ms=MES[Q];
+  if(Q==='Q4'){
+    document.getElementById('note').innerHTML='<div class="warn">⏳ Q4 2026 (Oct–Dic) aún no tiene datos cargados. Falta la fuente de Nivel de Servicio, Nivel de Producción, Liberación de Producciones, GAP y Rotación de los CP de México para octubre–diciembre. Las reglas y el formato son los mismos de Q3.</div>';
+    document.getElementById('cards').innerHTML='';document.getElementById('ttl').textContent='Q4 2026 · México';
+    document.getElementById('tbl').innerHTML='<tr><th class="l">Head</th><th class="l">Gerente</th><th class="l">Ciudad</th>'+ms.map(function(m){return '<th>'+m+'</th>';}).join('')+'<th>Máx</th><th>%</th><th>Total</th></tr>'+G.map(function(g){return '<tr><td class="l">'+g.head+'</td><td class="l"><b>'+g.n+'</b></td><td class="l">'+g.city+'</td><td class="z">–</td><td class="z">–</td><td class="z">–</td><td>'+money(g.max)+'</td><td class="z">–</td><td class="z">–</td></tr>';}).join('');
+    return;}
+  var tm=0,tt=0;var rows=G.map(function(g){var c=calc(g,Q);tm+=g.max;tt+=c.total;return {g:g,c:c};});
+  document.getElementById('cards').innerHTML=
+    card('Gerentes',G.length)+card('Bono máximo',money(tm))+card('Bono a pagar',money(tt))+card('% alcanzado',Math.round(tt/tm*100)+'%');
+  document.getElementById('ttl').textContent='Q3 2026 · México (Julio – Septiembre)';
+  var h='<tr><th class="l">Head</th><th class="l">Gerente</th><th class="l">Ciudad</th>'+ms.map(function(m){return '<th>'+m+'</th><th>%</th>';}).join('')+'<th>Máx</th><th>%</th><th>Total</th></tr>';
+  rows.forEach(function(r,i){var g=r.g,c=r.c;h+='<tr><td class="l">'+g.head+'</td><td class="l"><span class="gn" onclick="det('+i+')">'+g.n+'</span></td><td class="l">'+g.city+'</td>';
+    c.months.forEach(function(m){var p=m.total/(g.max/3);h+='<td>'+money(m.total)+'</td><td><span class="pill '+(p>=.8?'p-g':(p>=.5?'p-a':'p-r'))+'">'+Math.round(p*100)+'%</span></td>';});
+    h+='<td>'+money(g.max)+'</td><td><b>'+Math.round(c.pct*100)+'%</b></td><td><b>'+money(c.total)+'</b></td></tr>';});
+  h+='<tr class="tot"><td class="l" colspan="3">Total México</td>'+ms.map(function(m,mi){var s=rows.reduce(function(a,r){return a+r.c.months[mi].total;},0);return '<td>'+money(s)+'</td><td>'+Math.round(s/(tm/3)*100)+'%</td>';}).join('')+'<td>'+money(tm)+'</td><td>'+Math.round(tt/tm*100)+'%</td><td>'+money(tt)+'</td></tr>';
+  document.getElementById('tbl').innerHTML=h;
+  var diffs=rows.filter(function(r){return Math.abs(r.c.total-FILE_TOT[r.g.n])>0.6;});
+  if(diffs.length)document.getElementById('note').innerHTML='<div class="warn">Diferencia vs. el archivo original: '+diffs.map(function(r){return '<b>'+r.g.n+'</b> calculado '+money(r.c.total)+' vs. archivo '+money(FILE_TOT[r.g.n])+' (dif. '+money(FILE_TOT[r.g.n]-r.c.total)+')';}).join('; ')+'. En el archivo, Nivel de Servicio de julio W2 (114.9%) está pagado como Rango 1 completo, cuando según la regla (80%–120%) corresponde Rango 2.</div>';
+}
+function card(l,v){return '<div class="card"><div class="lbl">'+l+'</div><div class="val">'+v+'</div></div>';}
+function cl(b){return b===1?'ok':(b===.5?'half':'bad');}
+function det(i){
+  var g=G[i],c=calc(g,Q),ms=MES[Q];
+  var h='<button class="x" onclick="closeM()">×</button><h3>'+g.n+' · '+g.city+'</h3><div class="ms">Head: '+g.head+' · CP: '+g.cp+' · Bono máx. '+money(g.max)+' · Total '+money(c.total)+' ('+Math.round(c.pct*100)+'%)</div>';
+  ['serv','prod'].forEach(function(k){h+='<h4>'+RULES[k].n+' · peso '+RULES[k].w+'% (semanal)</h4><table><tr><th class="l">Mes</th><th>W1</th><th>W2</th><th>W3</th><th>W4</th><th>W5</th><th>Pago</th></tr>';
+    c.months.forEach(function(M,mi){h+='<tr><td class="l">'+ms[mi]+'</td>'+M[k].wk.map(function(w,wi){return (wi>=WEEKS[Q][mi])?'<td class="z">–</td>':'<td class="'+cl(w.b)+'">'+(w.x==null?'–':w.x.toFixed(1)+'%')+'<br><small>'+money(w.p)+'</small></td>';}).join('')+'<td><b>'+money(M[k].pay)+'</b></td></tr>';});h+='</table>';});
+  h+='<h4>Indicadores mensuales</h4><table><tr><th class="l">Mes</th><th>Liberación (10%)</th><th>Pago</th><th>GAP (45%)</th><th>Pago</th><th>Rotación (15%)</th><th>Pago</th></tr>';
+  c.months.forEach(function(M,mi){h+='<tr><td class="l">'+ms[mi]+'</td><td>'+(M.lib.x==null?'–':M.lib.x.toFixed(2)+'%')+'</td><td>'+money(M.lib.pay)+'</td><td>'+(M.gap.x==null?'–':M.gap.x.toFixed(2)+'%')+'</td><td>'+money(M.gap.pay)+'</td><td>'+(M.rot.x==null?'–':M.rot.x.toFixed(2)+'%')+'</td><td>'+money(M.rot.pay)+'</td></tr>';});
+  h+='</table><h4>Total por mes</h4><table><tr>'+ms.map(function(m){return '<th>'+m+'</th>';}).join('')+'<th>Total</th></tr><tr>'+c.months.map(function(M){return '<td>'+money(M.total)+'</td>';}).join('')+'<td><b>'+money(c.total)+'</b></td></tr></table>';
+  document.getElementById('modal').innerHTML=h;document.getElementById('ov').classList.add('on');}
+function closeM(){document.getElementById('ov').classList.remove('on');}
+defs();render();
+</script>
+</body>
+</html>

@@ -69,7 +69,7 @@ var TABS=[
  {id:'wow',ic:'🗓️',label:'Mensual WOW Cocinas',src:'/bonos-wow'},
  {id:'jef',ic:'👥',label:'Trimestral Jefes/Segundos',src:'/bonos-jefes'},
  {id:'ops',ic:'🧭',label:'Trimestral Ops Manager',src:'/bonos-ops'},
- {id:'cp', ic:'🏭',label:'Trimestral Gerentes de CP',ph:'El esquema de este bono está por definir. Cuando tengas su estructura lo conectamos aquí.'}
+ {id:'cp', ic:'🏭',label:'Trimestral Gerentes de CP',src:'/bonos-cp'}
 ];
 var country=null, tab='wow';
 function setCountry(c){country=c;if(!tabsFor(c).some(function(t){return t.id===tab;}))tab='wow';renderApp();}
