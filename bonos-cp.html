@@ -78,9 +78,10 @@ var RULES={
   rot: {n:'Rotación', w:15, r1:[5,600], r2:[10,300]}                       // mensual: ≤ 5% → 600 · ≤ 10% → 300
 };
 var MES={Q3:['Julio','Agosto','Septiembre'],Q4:['Octubre','Noviembre','Diciembre']};
-var WEEKS={Q3:[4,5,5]};            // semanas con pago por mes
+// semanas con pago por mes = semanas con dato (hay meses de 4 y de 5 semanas)
 var G=[ // v: [servicio(17), producción(17), liberación/gap/rotación(17)]  → por mes 6 columnas: W1..W5, (nivel)
  {head:'Diego Cruz',n:'Leonardo Cosio',city:'Ciudad de México',cp:'42 CP CDMX',max:12000,
+  v4:[["","","","","","","103.40","102.70","100.30","104.80","","","","","","",""],["","","","","","","96.79","100.24","95.48","108.54","","","","","","",""],["","","","","","","99.99","","0.25","","0","","","","",""]],
   v:[["104.30","116.60","96.50","111.50","","","112.20","108.20","103.20","105.50","109.30","","106.20","106.70","130.40","130.50","104.70"],["95.27","101.00","95.98","99.97","","","101.39","101.30","99.22","100.80","99.82","","100.73","100.52","101.97","99.81","92.49"],["99.10","","0.64","","10.00","","98.43","","0.70","","6.00","","98.19","","0.40","","6.00"]]},
  {head:'Diego Cruz',n:'Josue Rugerio',city:'Monterrey',cp:'43 CP MONTERREY',max:2000,
   v:[["106.20","99.40","106.80","87.70","","","94.40","94.30","92.80","93.90","94.60","","108.50","108.00","107.20","106.20","105.30"],["94.31","96.68","97.65","98.42","","","94.23","94.60","95.34","98.89","98.41","","97.50","100.14","96.26","100.34","76.73"],["67.36","","0.40","","5.00","","84.92","","0.51","","0.00","","96.99","","0.17","","0.00"]]},
@@ -95,17 +96,22 @@ function band(x,r){ // 1 = rango 1, .5 = rango 2, 0 = fuera
   if(x==null)return 0;if(x>=r.r1[0]&&x<=r.r1[1])return 1;if(x>=r.r2[0]&&x<=r.r2[1])return .5;return 0;}
 function money(v){return '$'+(Math.round(v*10)/10).toLocaleString('es-MX',{minimumFractionDigits:0,maximumFractionDigits:1});}
 function calc(g,q){
-  var fac=g.max/BASE,out={months:[],total:0},nw=WEEKS[q];
+  var data=(q==='Q3')?g.v:g.v4,fac=g.max/BASE,out={months:[],total:0,any:false};
   for(var m=0;m<3;m++){var o=m*6,M={};
+    var has=data&&[0,1].some(function(k){for(var w=0;w<5;w++)if(f(data[k][o+w])!=null)return true;return false;})||(data&&f(data[2][o])!=null);
+    if(!has){out.months.push(null);continue;}
+    var nw=1;for(var w=0;w<5;w++)if(f(data[0][o+w])!=null||f(data[1][o+w])!=null)nw=w+1;
+    M.nw=nw;
     ['serv','prod'].forEach(function(k,ki){var r=RULES[k],wk=[],sum=0;
-      for(var w=0;w<5;w++){var x=f(g.v[ki][o+w]);var b=(w<nw[m])?band(x,r):0;var p=b*r.r1[2]*fac/nw[m];wk.push({x:x,b:b,p:p});sum+=p;}
+      for(var w=0;w<5;w++){var x=f(data[ki][o+w]);var b=(w<nw)?band(x,r):0;var p=b*r.r1[2]*fac/nw;wk.push({x:x,b:b,p:p});sum+=p;}
       M[k]={wk:wk,pay:sum};});
-    var lib=f(g.v[2][o]),gap=f(g.v[2][o+2]),rot=f(g.v[2][o+4]);
+    var lib=f(data[2][o]),gap=f(data[2][o+2]),rot=f(data[2][o+4]);
     M.lib={x:lib,pay:(lib!=null&&lib>=RULES.lib.min)?RULES.lib.pay*fac:0};
     M.gap={x:gap,pay:gap==null?0:(gap<=RULES.gap.r1[0]?RULES.gap.r1[1]:(gap<=RULES.gap.r2[0]?RULES.gap.r2[1]:0))*fac};
     M.rot={x:rot,pay:rot==null?0:(rot<=RULES.rot.r1[0]?RULES.rot.r1[1]:(rot<=RULES.rot.r2[0]?RULES.rot.r2[1]:0))*fac};
-    M.total=M.serv.pay+M.prod.pay+M.lib.pay+M.gap.pay+M.rot.pay;out.months.push(M);out.total+=M.total;}
-  out.pct=out.total/g.max;return out;}
+    M.total=M.serv.pay+M.prod.pay+M.lib.pay+M.gap.pay+M.rot.pay;out.months.push(M);out.total+=M.total;out.any=true;}
+  out.maxLoaded=out.months.reduce(function(a,M){return a+(M?g.max/3:0);},0);
+  out.pct=out.maxLoaded?out.total/out.maxLoaded:0;return out;}
 
 var Q='Q3',SEL=null;
 function tabs(){document.getElementById('tabs').innerHTML=['Q3','Q4'].map(function(q){return '<button class="'+(q===Q?'active':'')+'" onclick="setQ(\''+q+'\')">'+(q==='Q3'?'Q3 2026 · Jul–Sep':'Q4 2026 · Oct–Dic')+'</button>';}).join('');}
@@ -121,34 +127,30 @@ function defs(){
 function render(){
   tabs();document.getElementById('note').innerHTML='';
   var ms=MES[Q];
-  if(Q==='Q4'){
-    document.getElementById('note').innerHTML='<div class="warn">⏳ Q4 2026 (Oct–Dic) aún no tiene datos cargados. Falta la fuente de Nivel de Servicio, Nivel de Producción, Liberación de Producciones, GAP y Rotación de los CP de México para octubre–diciembre. Las reglas y el formato son los mismos de Q3.</div>';
-    document.getElementById('cards').innerHTML='';document.getElementById('ttl').textContent='Q4 2026 · México';
-    document.getElementById('tbl').innerHTML='<tr><th class="l">Head</th><th class="l">Gerente</th><th class="l">Ciudad</th>'+ms.map(function(m){return '<th>'+m+'</th>';}).join('')+'<th>Máx</th><th>%</th><th>Total</th></tr>'+G.map(function(g){return '<tr><td class="l">'+g.head+'</td><td class="l"><b>'+g.n+'</b></td><td class="l">'+g.city+'</td><td class="z">–</td><td class="z">–</td><td class="z">–</td><td>'+money(g.max)+'</td><td class="z">–</td><td class="z">–</td></tr>';}).join('');
-    return;}
-  var tm=0,tt=0;var rows=G.map(function(g){var c=calc(g,Q);tm+=g.max;tt+=c.total;return {g:g,c:c};});
-  document.getElementById('cards').innerHTML=
-    card('Gerentes',G.length)+card('Bono máximo',money(tm))+card('Bono a pagar',money(tt))+card('% alcanzado',Math.round(tt/tm*100)+'%');
-  document.getElementById('ttl').textContent='Q3 2026 · México (Julio – Septiembre)';
-  var h='<tr><th class="l">Head</th><th class="l">Gerente</th><th class="l">Ciudad</th>'+ms.map(function(m){return '<th>'+m+'</th><th>%</th>';}).join('')+'<th>Máx</th><th>%</th><th>Total</th></tr>';
-  rows.forEach(function(r,i){var g=r.g,c=r.c;h+='<tr><td class="l">'+g.head+'</td><td class="l"><span class="gn" onclick="det('+i+')">'+g.n+'</span></td><td class="l">'+g.city+'</td>';
-    c.months.forEach(function(m){var p=m.total/(g.max/3);h+='<td>'+money(m.total)+'</td><td><span class="pill '+(p>=.8?'p-g':(p>=.5?'p-a':'p-r'))+'">'+Math.round(p*100)+'%</span></td>';});
-    h+='<td>'+money(g.max)+'</td><td><b>'+Math.round(c.pct*100)+'%</b></td><td><b>'+money(c.total)+'</b></td></tr>';});
-  h+='<tr class="tot"><td class="l" colspan="3">Total México</td>'+ms.map(function(m,mi){var s=rows.reduce(function(a,r){return a+r.c.months[mi].total;},0);return '<td>'+money(s)+'</td><td>'+Math.round(s/(tm/3)*100)+'%</td>';}).join('')+'<td>'+money(tm)+'</td><td>'+Math.round(tt/tm*100)+'%</td><td>'+money(tt)+'</td></tr>';
+  var rows=G.map(function(g){return {g:g,c:calc(g,Q)};});
+  var tm=0,tt=0,tml=0;rows.forEach(function(r){tm+=r.g.max;tt+=r.c.total;tml+=r.c.maxLoaded;});
+  if(Q==='Q4')document.getElementById('note').innerHTML='<div class="warn">Q4 2026: por ahora solo hay datos de <b>noviembre</b> de Leonardo Cosio (CP CDMX). Los demás CP y meses se irán cargando. El % se calcula sobre los meses con datos.</div>';
+  document.getElementById('cards').innerHTML=card('Gerentes',G.length)+card('Bono máximo (Q)',money(tm))+card('Bono a pagar a la fecha',money(tt))+card('% alcanzado (meses con datos)',tml?Math.round(tt/tml*100)+'%':'–');
+  document.getElementById('ttl').textContent=(Q==='Q3'?'Q3 2026 · México (Julio – Septiembre)':'Q4 2026 · México (Octubre – Diciembre)');
+  var h='<tr><th class="l">Head</th><th class="l">Gerente</th><th class="l">Ciudad</th>'+ms.map(function(m){return '<th>'+m+'</th><th>%</th>';}).join('')+'<th>Máx Q</th><th>%</th><th>Total</th></tr>';
+  rows.forEach(function(r,i){var g=r.g,c=r.c;h+='<tr><td class="l">'+g.head+'</td><td class="l"><span class="gn" '+(c.any?'onclick="det('+i+')"':'')+'>'+g.n+'</span></td><td class="l">'+g.city+'</td>';
+    c.months.forEach(function(m){if(!m){h+='<td class="z">–</td><td class="z">–</td>';return;}var p=m.total/(g.max/3);h+='<td>'+money(m.total)+'</td><td><span class="pill '+(p>=.8?'p-g':(p>=.5?'p-a':'p-r'))+'">'+Math.round(p*100)+'%</span></td>';});
+    h+='<td>'+money(g.max)+'</td><td>'+(c.any?'<b>'+Math.round(c.pct*100)+'%</b>':'<span class="z">–</span>')+'</td><td>'+(c.any?'<b>'+money(c.total)+'</b>':'<span class="z">–</span>')+'</td></tr>';});
+  h+='<tr class="tot"><td class="l" colspan="3">Total México</td>'+ms.map(function(m,mi){var s=0,mx=0;rows.forEach(function(r){var M=r.c.months[mi];if(M){s+=M.total;mx+=r.g.max/3;}});return mx?'<td>'+money(s)+'</td><td>'+Math.round(s/mx*100)+'%</td>':'<td class="z">–</td><td class="z">–</td>';}).join('')+'<td>'+money(tm)+'</td><td>'+(tml?Math.round(tt/tml*100)+'%':'–')+'</td><td>'+money(tt)+'</td></tr>';
   document.getElementById('tbl').innerHTML=h;
-  var diffs=rows.filter(function(r){return Math.abs(r.c.total-FILE_TOT[r.g.n])>0.6;});
-  if(diffs.length)document.getElementById('note').innerHTML='<div class="warn">Diferencia vs. el archivo original: '+diffs.map(function(r){return '<b>'+r.g.n+'</b> calculado '+money(r.c.total)+' vs. archivo '+money(FILE_TOT[r.g.n])+' (dif. '+money(FILE_TOT[r.g.n]-r.c.total)+')';}).join('; ')+'. En el archivo, Nivel de Servicio de julio W2 (114.9%) está pagado como Rango 1 completo, cuando según la regla (80%–120%) corresponde Rango 2.</div>';
+  if(Q==='Q3'){var diffs=rows.filter(function(r){return Math.abs(r.c.total-FILE_TOT[r.g.n])>0.6;});
+  if(diffs.length)document.getElementById('note').innerHTML='<div class="warn">Diferencia vs. el archivo original: '+diffs.map(function(r){return '<b>'+r.g.n+'</b> calculado '+money(r.c.total)+' vs. archivo '+money(FILE_TOT[r.g.n])+' (dif. '+money(FILE_TOT[r.g.n]-r.c.total)+')';}).join('; ')+'. En el archivo, Nivel de Servicio de julio W2 (114.9%) está pagado como Rango 1 completo, cuando según la regla (80%–120%) corresponde Rango 2.</div>';}
 }
 function card(l,v){return '<div class="card"><div class="lbl">'+l+'</div><div class="val">'+v+'</div></div>';}
 function cl(b){return b===1?'ok':(b===.5?'half':'bad');}
 function det(i){
   var g=G[i],c=calc(g,Q),ms=MES[Q];
-  var h='<button class="x" onclick="closeM()">×</button><h3>'+g.n+' · '+g.city+'</h3><div class="ms">Head: '+g.head+' · CP: '+g.cp+' · Bono máx. '+money(g.max)+' · Total '+money(c.total)+' ('+Math.round(c.pct*100)+'%)</div>';
+  var h='<button class="x" onclick="closeM()">×</button><h3>'+g.n+' · '+g.city+'</h3><div class="ms">Head: '+g.head+' · CP: '+g.cp+' · Bono máx. '+money(g.max)+' · Total '+money(c.total)+' ('+Math.round(c.pct*100)+'% de los meses con datos)</div>';
   ['serv','prod'].forEach(function(k){h+='<h4>'+RULES[k].n+' · peso '+RULES[k].w+'% (semanal)</h4><table><tr><th class="l">Mes</th><th>W1</th><th>W2</th><th>W3</th><th>W4</th><th>W5</th><th>Pago</th></tr>';
-    c.months.forEach(function(M,mi){h+='<tr><td class="l">'+ms[mi]+'</td>'+M[k].wk.map(function(w,wi){return (wi>=WEEKS[Q][mi])?'<td class="z">–</td>':'<td class="'+cl(w.b)+'">'+(w.x==null?'–':w.x.toFixed(1)+'%')+'<br><small>'+money(w.p)+'</small></td>';}).join('')+'<td><b>'+money(M[k].pay)+'</b></td></tr>';});h+='</table>';});
+    c.months.forEach(function(M,mi){if(!M)return;h+='<tr><td class="l">'+ms[mi]+'</td>'+M[k].wk.map(function(w,wi){return (wi>=M.nw)?'<td class="z">–</td>':'<td class="'+cl(w.b)+'">'+(w.x==null?'–':w.x.toFixed(1)+'%')+'<br><small>'+money(w.p)+'</small></td>';}).join('')+'<td><b>'+money(M[k].pay)+'</b></td></tr>';});h+='</table>';});
   h+='<h4>Indicadores mensuales</h4><table><tr><th class="l">Mes</th><th>Liberación (10%)</th><th>Pago</th><th>GAP (45%)</th><th>Pago</th><th>Rotación (15%)</th><th>Pago</th></tr>';
-  c.months.forEach(function(M,mi){h+='<tr><td class="l">'+ms[mi]+'</td><td>'+(M.lib.x==null?'–':M.lib.x.toFixed(2)+'%')+'</td><td>'+money(M.lib.pay)+'</td><td>'+(M.gap.x==null?'–':M.gap.x.toFixed(2)+'%')+'</td><td>'+money(M.gap.pay)+'</td><td>'+(M.rot.x==null?'–':M.rot.x.toFixed(2)+'%')+'</td><td>'+money(M.rot.pay)+'</td></tr>';});
-  h+='</table><h4>Total por mes</h4><table><tr>'+ms.map(function(m){return '<th>'+m+'</th>';}).join('')+'<th>Total</th></tr><tr>'+c.months.map(function(M){return '<td>'+money(M.total)+'</td>';}).join('')+'<td><b>'+money(c.total)+'</b></td></tr></table>';
+  c.months.forEach(function(M,mi){if(!M)return;h+='<tr><td class="l">'+ms[mi]+'</td><td>'+(M.lib.x==null?'–':M.lib.x.toFixed(2)+'%')+'</td><td>'+money(M.lib.pay)+'</td><td>'+(M.gap.x==null?'–':M.gap.x.toFixed(2)+'%')+'</td><td>'+money(M.gap.pay)+'</td><td>'+(M.rot.x==null?'–':M.rot.x.toFixed(2)+'%')+'</td><td>'+money(M.rot.pay)+'</td></tr>';});
+  h+='</table><h4>Total por mes</h4><table><tr>'+ms.map(function(m){return '<th>'+m+'</th>';}).join('')+'<th>Total</th></tr><tr>'+c.months.map(function(M){return M?'<td>'+money(M.total)+'</td>':'<td class="z">–</td>';}).join('')+'<td><b>'+money(c.total)+'</b></td></tr></table>';
   document.getElementById('modal').innerHTML=h;document.getElementById('ov').classList.add('on');}
 function closeM(){document.getElementById('ov').classList.remove('on');}
 defs();render();
