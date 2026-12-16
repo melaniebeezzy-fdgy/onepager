@@ -151,9 +151,12 @@ function agg(o,m,ind){
 }
 /* México: en este Q el monto total se paga solo con octubre y noviembre (monto ÷ 2 por mes; diciembre no cuenta) */
 function qMonths(c){return c==='MEX'?[10,11]:[10,11,12];}
-function mDiv(o){return o.c==='MEX'?2:3;}
+/* Claudia Valdez: bono mensual (máx. monto×cocinas÷3 por mes) y se liquida solo noviembre */
+var MONTHLY={'Claudia Valdez':[11]};
+function mDiv(o){return MONTHLY[o.ops]?3:(o.c==='MEX'?2:3);}
 function monthRes(o,m){
   if(qMonths(o.c).indexOf(m)<0)return null;
+  if(MONTHLY[o.ops]&&MONTHLY[o.ops].indexOf(m)<0)return null;
   if(!PL.loaded[m]||!o.ks[m])return null;
   var w=wset(o),lg=0,a={};
   ['if','gap','tb','rot'].forEach(function(i){if(!applies(o,i))return;a[i]=agg(o,m,i);var wk=(i==='tb')?'tb':i;lg+=a[i].pct*(w[wk]||0)/100;});
@@ -404,7 +407,7 @@ function fmtHTML(F){
   h+='<tr><th colspan="2">TOTAL GENERAL</th><td></td><td></td><td></td>'+F.qm.map(function(){return '<td></td>';}).join('')+'<td><b>'+pc(F.v100?F.totp/F.v100:0)+'</b></td><td><b>'+money(o.c,F.totp)+'</b></td><td></td></tr></table>';
   return h;
 }
-var FMT_LINKS={'Carlos Garcia':'1m8ov0OHAv8PZqtWjgtDBQdQK6FvRPjZVmiONUk8s9-g','Claudia Valdez':'1GUVlkVwfQKr04iXcJd6FujUaGVkHc9RAH4YVzBsl2JU','Guillermo Villalva':'1cOYbbVtAdZ84NKEQxLN1bvr9ooMSWDbI3FHH8NfBKQY','Salvador Lopez':'1XSmIWq-EEkC5-bP0BSULWbyMiQPuExERaWTJr5Imls4','Sergio Torres':'17X5IK4GV7rJAABqax2MpEfQwsMKMrhiriZzhthFuK98'};
+var FMT_LINKS={'Carlos Garcia':'1m8ov0OHAv8PZqtWjgtDBQdQK6FvRPjZVmiONUk8s9-g','Claudia Valdez':'1EfXtQAkWRRPECu0XQfF6XRz-ffZ40-jSXKpFMX_Xnxg','Guillermo Villalva':'1cOYbbVtAdZ84NKEQxLN1bvr9ooMSWDbI3FHH8NfBKQY','Salvador Lopez':'1XSmIWq-EEkC5-bP0BSULWbyMiQPuExERaWTJr5Imls4','Sergio Torres':'17X5IK4GV7rJAABqax2MpEfQwsMKMrhiriZzhthFuK98'};
 var FMT_FOLDER='https://drive.google.com/drive/folders/1xrtTP0-_6FYbTh3QodejxxkxcasUiVVA';
 function verFormato(){
   var L=PL.ops.filter(function(o){return o.c===sel;});
