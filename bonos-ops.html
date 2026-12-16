@@ -404,13 +404,14 @@ function fmtHTML(F){
   h+='<tr><th colspan="2">TOTAL GENERAL</th><td></td><td></td><td></td>'+F.qm.map(function(){return '<td></td>';}).join('')+'<td><b>'+pc(F.v100?F.totp/F.v100:0)+'</b></td><td><b>'+money(o.c,F.totp)+'</b></td><td></td></tr></table>';
   return h;
 }
-var FMT_I=0;
-function verFormato(i){
-  var L=PL.ops.filter(function(o){return o.c===sel;});if(i!=null)FMT_I=i;if(FMT_I>=L.length)FMT_I=0;
-  var F=fmtData(L[FMT_I]);
-  var h='<button class="btn alt" style="float:right" onclick="closeM()">Cerrar</button><h3 style="margin:0 0 8px">Formato de bono · '+NAME[sel]+'</h3>';
-  h+='<select id="fmtSel" onchange="verFormato(+this.value)" style="margin-bottom:10px;padding:6px;border-radius:8px">'+L.map(function(o,ix){return '<option value="'+ix+'"'+(ix===FMT_I?' selected':'')+'>'+o.ops+'</option>';}).join('')+'</select>';
-  h+=fmtHTML(F);
+var FMT_LINKS={'Carlos Garcia':'1m8ov0OHAv8PZqtWjgtDBQdQK6FvRPjZVmiONUk8s9-g','Claudia Valdez':'1GUVlkVwfQKr04iXcJd6FujUaGVkHc9RAH4YVzBsl2JU','Guillermo Villalva':'1cOYbbVtAdZ84NKEQxLN1bvr9ooMSWDbI3FHH8NfBKQY','Salvador Lopez':'1XSmIWq-EEkC5-bP0BSULWbyMiQPuExERaWTJr5Imls4','Sergio Torres':'17X5IK4GV7rJAABqax2MpEfQwsMKMrhiriZzhthFuK98'};
+var FMT_FOLDER='https://drive.google.com/drive/folders/1xrtTP0-_6FYbTh3QodejxxkxcasUiVVA';
+function verFormato(){
+  var L=PL.ops.filter(function(o){return o.c===sel;});
+  var h='<button class="x" onclick="closeM()">×</button><h3>Formato de bono · '+NAME[sel]+'</h3><div class="ms">Elige el Ops Manager para abrir su formato en Google Sheets (carpeta Q4 2026).</div><table><tr><th>Ops Manager</th><th>Cocinas</th><th>Formato</th></tr>';
+  L.forEach(function(o){var id=FMT_LINKS[o.ops],n=(o.ks['10']||[]).length;
+    h+='<tr><td><b>'+o.ops+'</b></td><td>'+n+'</td><td>'+(id?'<a class="btn sm" style="text-decoration:none;display:inline-block" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/'+id+'/edit">Abrir formato ↗</a>':'<span class="no">Aún no generado</span>')+'</td></tr>';});
+  h+='</table><p class="hint"><a target="_blank" rel="noopener" href="'+FMT_FOLDER+'">📁 Abrir carpeta Q4 2026 en Drive</a></p>';
   document.getElementById('modal').innerHTML=h;document.getElementById('ov').classList.add('on');
 }
 function exportX(){
