@@ -40,6 +40,7 @@ tr.tot td{font-weight:800;background:#f4f7fb;border-top:2px solid #d7e0ea}
 .modal h3{margin:0 0 4px;color:var(--navy);font-size:16px}.modal .ms{font-size:12px;color:var(--muted);margin-bottom:10px}
 .x{float:right;cursor:pointer;font-size:20px;color:var(--muted);border:none;background:none}
 .modal h4{margin:14px 0 4px;font-size:13px;color:var(--navy)}
+.btn{background:var(--g);color:#fff;border:none;border-radius:10px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:12.5px}.btn.sm{padding:5px 10px;font-size:11.5px;text-decoration:none;display:inline-block}
 .z{color:var(--muted)}.ok{color:var(--g);font-weight:700}.half{color:var(--a);font-weight:700}.bad{color:var(--r);font-weight:700}
 @media(max-width:800px){.cards{grid-template-columns:repeat(2,1fr)}}
 </style>
@@ -61,7 +62,7 @@ tr.tot td{font-weight:800;background:#f4f7fb;border-top:2px solid #d7e0ea}
   </details>
 
   <div class="cards" id="cards"></div>
-  <div class="bar"><h2 id="ttl"></h2></div>
+  <div class="bar"><h2 id="ttl"></h2><button class="btn" onclick="verFormato()">📄 Ver formato</button></div>
   <div class="tablewrap"><table id="tbl"></table></div>
   <p class="hint">Haz clic en el nombre del gerente para ver el detalle semanal por indicador. Los montos de la tabla de metas corresponden a un máximo de $4,000 por mes ($12,000 por trimestre) y se escalan proporcionalmente al máximo de cada gerente.</p>
 </div>
@@ -155,6 +156,13 @@ function det(i){
   h+='<h4>Indicadores mensuales</h4><table><tr><th class="l">Mes</th><th>Liberación (10%)</th><th>Pago</th><th>GAP (45%)</th><th>Pago</th><th>Rotación (15%)</th><th>Pago</th></tr>';
   c.months.forEach(function(M,mi){if(!M)return;h+='<tr><td class="l">'+ms[mi]+'</td><td>'+(M.lib.x==null?'–':M.lib.x.toFixed(2)+'%')+'</td><td>'+money(M.lib.pay)+'</td><td>'+(M.gap.x==null?'–':M.gap.x.toFixed(2)+'%')+'</td><td>'+money(M.gap.pay)+'</td><td>'+(M.rot.x==null?'–':M.rot.x.toFixed(2)+'%')+'</td><td>'+money(M.rot.pay)+'</td></tr>';});
   h+='</table><h4>Total por mes</h4><table><tr>'+ms.map(function(m){return '<th>'+m+'</th>';}).join('')+'<th>Total</th></tr><tr>'+c.months.map(function(M){return M?'<td>'+money(M.total)+'</td>':'<td class="z">–</td>';}).join('')+'<td><b>'+money(c.total)+'</b></td></tr></table>';
+  document.getElementById('modal').innerHTML=h;document.getElementById('ov').classList.add('on');}
+var FMT_LINKS={'Leonardo Cosio':'1pOSuFktqxIbuwTCDgHyfGrCuqPEfJt5iMSvZt2iv3ak'};
+var FMT_FOLDER='https://drive.google.com/drive/folders/1xrtTP0-_6FYbTh3QodejxxkxcasUiVVA';
+function verFormato(){
+  var h='<button class="x" onclick="closeM()">×</button><h3>Formato de bono · 🇲🇽 Gerentes de CP</h3><div class="ms">Elige el gerente para abrir su formato en Google Sheets (carpeta Q4 2026).</div><table><tr><th class="l">Gerente</th><th class="l">Ciudad</th><th>Formato</th></tr>';
+  G.forEach(function(g){var id=FMT_LINKS[g.n];h+='<tr><td class="l"><b>'+g.n+'</b></td><td class="l">'+g.city+'</td><td>'+(id?'<a class="btn sm" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/'+id+'/edit">Abrir formato ↗</a>':'<span class="pill p-n">Aún no generado</span>')+'</td></tr>';});
+  h+='</table><p class="hint"><a target="_blank" rel="noopener" href="'+FMT_FOLDER+'">📁 Abrir carpeta Q4 2026 en Drive</a></p>';
   document.getElementById('modal').innerHTML=h;document.getElementById('ov').classList.add('on');}
 function closeM(){document.getElementById('ov').classList.remove('on');}
 defs();render();
