@@ -107,7 +107,7 @@ tr.tot td{font-weight:800;background:#f4f7fb;border-top:2px solid #d7e0ea}
   <p class="today" id="today"></p>
   <div class="chips" id="chips"></div>
   <div class="cards" id="cards"></div>
-  <div class="bar"><h2 id="ttl"></h2><button class="btn" onclick="exportX()">⬇️ Descargar Excel</button></div>
+  <div class="bar"><h2 id="ttl"></h2><button class="btn" onclick="verFormato()">📄 Ver formato</button></div>
   <div class="tablewrap"><table class="main" id="tbl"></table></div>
   <p class="hint">Haz clic en un indicador para ver el detalle por cocina (100% · 80% · no cumple) o en el nombre del Ops para ver todos sus indicadores. "–" = no aplica. El Pago suma solo los meses abiertos arriba (los tres = Q): Logro × bono máx. por cocina ÷ 3 × nº cocinas.</p>
 </div>
@@ -375,6 +375,44 @@ function opsDetail(oi){
 }
 
 /* ---------- Excel ---------- */
+/* ---------- Ver formato: bono corporativo por Ops (mismo layout de los sheets "Bono corporativo_<Nombre>_Q#") ---------- */
+var FMT_DESC={
+  'if':['Objetivo Operacional','IF x Cocina (1 > 97.5%; 0.8 <97%)','Promedio de las cocinas del Ops: 100% si IF ≥ 97.5%, 80% si ≥ 97%, 0 si menor'],
+  gap:['Objetivo Operacional','GAP x Cocina','Cocina cumple si el GAP está dentro del rango (piso–moderado) y Accuracy ≥ meta; promedio de cocinas'],
+  tb:['Objetivo Operacional','Turbo (RTWT)','Minutos de espera del domiciliario en tienda: 100% si ≤ 2 min, 80% si ≤ 3 min; promedio de cocinas con Turbo'],
+  rot:['Objetivo Compañía '+'México','Rotación','Cumple si la rotación anualizada de la cocina ≤ meta; promedio de cocinas']
+};
+function fmtData(o){
+  var inds=['if','gap'].concat(o.c==='COL'&&o.turbo?['tb']:[],['rot']);
+  var w=wset(o),qm=qMonths(o.c),N=(o.ks[qm[0]]||o.ks['10']||[]).length;
+  var v100=o.monto*N;var rows=[],tot=0,totp=0;
+  inds.forEach(function(i,ix){
+    var pm=qm.map(function(m){var r=monthRes(o,m);return r&&r.a[i]?r.a[i].pct:null;});
+    var ld=pm.filter(function(x){return x!=null;}),sum=ld.reduce(function(a,b){return a+b;},0);
+    var qp=sum/qm.length,pw=(w[i]||0)/100,val=qp*pw*v100;tot+=pw;totp+=val;
+    var d=FMT_DESC[i].slice();if(i==='rot')d[0]='Objetivo Compañía '+(o.c==='MEX'?'México':'Colombia');
+    rows.push({n:ix+1,peso:pw,tipo:d[0],desc:d[1],calc:d[2],m:pm,q:qp,val:val,obs:ld.length<qm.length?'Faltan meses por cargar':''});});
+  return {o:o,qm:qm,N:N,v100:v100,rows:rows,tot:tot,totp:totp};
+}
+function pc(x){return x==null?'–':Math.round(x*100)+'%';}
+function fmtHTML(F){
+  var o=F.o,h='<div class="ms">Trimestre: <b>Octubre - '+(o.c==='MEX'?'Noviembre':'Diciembre')+' 2026</b>'+(o.c==='MEX'?' (este Q México se paga solo con Oct y Nov)':'')+'</div>';
+  h+='<table class="main" style="width:100%"><tr><th style="text-align:left">Nombre completo</th><td colspan="9" style="text-align:left"><b>'+o.ops+'</b> · '+F.N+' cocinas</td></tr>';
+  h+='<tr><th style="text-align:left">Valor 100% del bono</th><td colspan="9" style="text-align:left"><b>'+money(o.c,F.v100)+'</b> ('+money(o.c,o.monto)+' × '+F.N+' cocinas)</td></tr>';
+  h+='<tr><th>No</th><th>Peso</th><th>Tipo</th><th>Descripción</th><th>¿Cómo se calculó?</th>'+F.qm.map(function(m){return '<th>'+MN[m]+'</th>';}).join('')+'<th>Trimestre</th><th>Valor a pagar</th><th>Observaciones</th></tr>';
+  F.rows.forEach(function(r){h+='<tr><td>'+r.n+'</td><td>'+pc(r.peso)+'</td><td>'+r.tipo+'</td><td style="text-align:left">'+r.desc+'</td><td style="text-align:left">'+r.calc+'</td>'+r.m.map(function(x){return '<td>'+pc(x)+'</td>';}).join('')+'<td><b>'+pc(r.q)+'</b></td><td><b>'+money(o.c,r.val)+'</b></td><td>'+r.obs+'</td></tr>';});
+  h+='<tr><th colspan="2">TOTAL GENERAL</th><td></td><td></td><td></td>'+F.qm.map(function(){return '<td></td>';}).join('')+'<td><b>'+pc(F.v100?F.totp/F.v100:0)+'</b></td><td><b>'+money(o.c,F.totp)+'</b></td><td></td></tr></table>';
+  return h;
+}
+var FMT_I=0;
+function verFormato(i){
+  var L=PL.ops.filter(function(o){return o.c===sel;});if(i!=null)FMT_I=i;if(FMT_I>=L.length)FMT_I=0;
+  var F=fmtData(L[FMT_I]);
+  var h='<button class="btn alt" style="float:right" onclick="closeM()">Cerrar</button><h3 style="margin:0 0 8px">Formato de bono · '+NAME[sel]+'</h3>';
+  h+='<select id="fmtSel" onchange="verFormato(+this.value)" style="margin-bottom:10px;padding:6px;border-radius:8px">'+L.map(function(o,ix){return '<option value="'+ix+'"'+(ix===FMT_I?' selected':'')+'>'+o.ops+'</option>';}).join('')+'</select>';
+  h+=fmtHTML(F);
+  document.getElementById('modal').innerHTML=h;document.getElementById('ov').classList.add('on');
+}
 function exportX(){
   var wb=XLSX.utils.book_new();
   ['COL','MEX'].forEach(function(c){
